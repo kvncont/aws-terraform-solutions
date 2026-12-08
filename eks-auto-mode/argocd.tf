@@ -51,7 +51,13 @@ resource "kubernetes_secret_v1" "argocd" {
     name      = local.eks_cluster_name
     namespace = "argocd"
     labels = {
-      "argocd.argoproj.io/secret-type" = "cluster"
+      "argocd.argoproj.io/secret-type"            = "cluster"
+      "aws.terraform.solutions/account-id"        = data.aws_caller_identity.current.account_id
+      "aws.terraform.solutions/efs-filesystem-id" = aws_efs_file_system.this.id
+      "aws.terraform.solutions/environment"       = "dev"
+      "aws.terraform.solutions/region"            = data.aws_region.current.region
+      "aws.terraform.solutions/s3.filesystem.id"  = aws_s3files_file_system.this.id
+      "aws.terraform.solutions/vpc-id"            = aws_vpc.eks[0].id
     }
   }
   data = {
@@ -117,65 +123,107 @@ resource "kubernetes_secret_v1" "k8s_repo" {
   type = "Opaque"
 }
 
-resource "helm_release" "projects" {
+resource "helm_release" "root" {
   depends_on = [
-    aws_eks_capability.argocd[0],
     kubernetes_secret_v1.helm_charts_repo[0]
   ]
 
   count = var.enable_argocd_bootstrap ? 1 : 0
 
-  name       = "projects"
+  name       = "bootstrap"
   repository = "https://argoproj.github.io/argo-helm"
   chart      = "argocd-apps"
   namespace  = "argocd"
 
   values = [
-    templatefile("${path.module}/argocd-setup/projects/projects.yml", {
-      cluster_server = aws_eks_cluster.this.arn
-    })
+    file("${path.module}/argocd-setup/application/app-root.yml")
   ]
 }
 
-resource "helm_release" "core" {
-  depends_on = [
-    helm_release.projects[0],
-    kubernetes_secret_v1.helm_charts_repo[0]
-  ]
+# resource "helm_release" "projects" {
+#   depends_on = [
+#     aws_eks_capability.argocd[0],
+#     kubernetes_secret_v1.helm_charts_repo[0]
+#   ]
 
-  count = var.enable_argocd_bootstrap ? 1 : 0
+#   count = var.enable_argocd_bootstrap ? 1 : 0
 
-  name       = "core"
-  repository = "https://argoproj.github.io/argo-helm"
-  chart      = "argocd-apps"
-  namespace  = "argocd"
+#   name       = "projects"
+#   repository = "https://argoproj.github.io/argo-helm"
+#   chart      = "argocd-apps"
+#   namespace  = "argocd"
 
-  values = [
-    templatefile("${path.module}/argocd-setup/application/core.yml", {
-      cluster_server = aws_eks_cluster.this.arn
-      efs_id         = aws_efs_file_system.this.id
-      s3files_id     = aws_s3files_file_system.this.id
-    })
-  ]
-}
+#   values = [
+#     templatefile("${path.module}/argocd-setup/projects/projects.yml", {
+#       cluster_server = aws_eks_cluster.this.arn
+#     })
+#   ]
+# }
 
-resource "helm_release" "apps" {
-  depends_on = [
-    helm_release.projects[0],
-    kubernetes_secret_v1.helm_charts_repo[0],
-    helm_release.core[0]
-  ]
+# resource "helm_release" "core" {
+#   depends_on = [
+#     helm_release.projects[0],
+#     kubernetes_secret_v1.helm_charts_repo[0]
+#   ]
 
-  count = var.enable_argocd_bootstrap ? 1 : 0
+#   count = var.enable_argocd_bootstrap ? 1 : 0
 
-  name       = "apps"
-  repository = "https://argoproj.github.io/argo-helm"
-  chart      = "argocd-apps"
-  namespace  = "argocd"
+#   name       = "core"
+#   repository = "https://argoproj.github.io/argo-helm"
+#   chart      = "argocd-apps"
+#   namespace  = "argocd"
 
-  values = [
-    templatefile("${path.module}/argocd-setup/applicationset/apps.yml", {
-      cluster_server = aws_eks_cluster.this.arn
-    })
-  ]
-}
+#   values = [
+#     templatefile("${path.module}/argocd-setup/application/core.yml", {
+#       cluster_server = aws_eks_cluster.this.arn
+#       efs_id         = aws_efs_file_system.this.id
+#       s3files_id     = aws_s3files_file_system.this.id
+#     })
+#   ]
+# }
+
+# resource "helm_release" "controllers" {
+#   depends_on = [
+#     helm_release.projects[0],
+#     kubernetes_secret_v1.helm_charts_repo[0],
+#     helm_release.core[0]
+#   ]
+
+#   count = var.enable_argocd_bootstrap ? 1 : 0
+
+#   name       = "controllers"
+#   repository = "https://argoproj.github.io/argo-helm"
+#   chart      = "argocd-apps"
+#   namespace  = "argocd"
+
+#   values = [
+#     templatefile("${path.module}/argocd-setup/application/controllers.yml", {
+#       aws_region     = data.aws_region.current.region
+#       aws_account_id = data.aws_caller_identity.current.account_id
+#       cluster_name   = aws_eks_cluster.this.name
+#       cluster_server = aws_eks_cluster.this.arn
+#       cluster_vpc_id = aws_vpc.eks[0].id
+#     })
+#   ]
+# }
+
+# resource "helm_release" "apps" {
+#   depends_on = [
+#     helm_release.projects[0],
+#     kubernetes_secret_v1.helm_charts_repo[0],
+#     helm_release.core[0]
+#   ]
+
+#   count = var.enable_argocd_bootstrap ? 1 : 0
+
+#   name       = "apps"
+#   repository = "https://argoproj.github.io/argo-helm"
+#   chart      = "argocd-apps"
+#   namespace  = "argocd"
+
+#   values = [
+#     templatefile("${path.module}/argocd-setup/applicationset/apps.yml", {
+#       cluster_server = aws_eks_cluster.this.arn
+#     })
+#   ]
+# }

@@ -10,7 +10,8 @@ data "aws_eks_addon_version" "metrics_server" {
 
 resource "aws_eks_addon" "metrics_server" {
   depends_on = [
-    aws_eks_cluster.this
+    aws_eks_cluster.this,
+    aws_eks_capability.argocd[0]
   ]
 
   cluster_name                = aws_eks_cluster.this.name
@@ -58,7 +59,8 @@ data "aws_eks_addon_version" "cloudwatch" {
 
 resource "aws_eks_addon" "cloudwatch" {
   depends_on = [
-    aws_eks_cluster.this
+    aws_eks_cluster.this,
+    aws_eks_capability.argocd[0]
   ]
 
   cluster_name                = aws_eks_cluster.this.name
@@ -89,7 +91,8 @@ data "aws_eks_addon_version" "secrets_store_csi_provider_aws" {
 
 resource "aws_eks_addon" "secrets_store_csi_provider_aws" {
   depends_on = [
-    aws_eks_cluster.this
+    aws_eks_cluster.this,
+    aws_eks_capability.argocd[0]
   ]
 
   cluster_name                = aws_eks_cluster.this.name

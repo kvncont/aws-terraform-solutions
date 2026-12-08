@@ -61,7 +61,7 @@ output "eks_kubeconfig_command" {
 
 output "argocd_url" {
   description = "URL de acceso a ArgoCD"
-  value       = aws_eks_capability.argocd[0].configuration[0].argo_cd[0].server_url
+  value       = var.enable_argocd_bootstrap ? aws_eks_capability.argocd[0].configuration[0].argo_cd[0].server_url : null
 }
 
 output "efs_security_group_id" {

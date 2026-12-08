@@ -48,7 +48,7 @@ variable "vpc_cidr" {
 
 variable "cluster_subnet_cidrs" {
   type        = list(string)
-  default     = ["10.50.1.0/24", "10.50.2.0/24"]
+  default     = ["10.50.1.0/24", "10.50.2.0/24", "10.50.3.0/24"]
   description = "CIDRs para subnets del cluster (minimo 2 en AZ distintas)"
 
   validation {

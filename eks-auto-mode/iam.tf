@@ -368,6 +368,82 @@ resource "aws_eks_pod_identity_association" "efs_csi_driver_node" {
 }
 
 ###########################
+##### VPC Lattice Gateway API Controller Pod Identity
+###########################
+
+resource "aws_iam_role" "gateway_api_controller" {
+  name               = local.iam_role_gateway_api_controller_name
+  assume_role_policy = data.aws_iam_policy_document.pod_identity_assume.json
+}
+
+resource "aws_iam_role_policy" "gateway_api_controller" {
+  name = local.iam_policy_gateway_api_controller_name
+  role = aws_iam_role.gateway_api_controller.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "VPCLatticeAccess"
+        Effect = "Allow"
+        Action = [
+          "vpc-lattice:*",
+          "ec2:DescribeVpcs",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeTags",
+          "ec2:DescribeSecurityGroups",
+          "logs:CreateLogDelivery",
+          "logs:GetLogDelivery",
+          "logs:DescribeLogGroups",
+          "logs:PutResourcePolicy",
+          "logs:DescribeResourcePolicies",
+          "logs:UpdateLogDelivery",
+          "logs:DeleteLogDelivery",
+          "logs:ListLogDeliveries",
+          "tag:GetResources",
+          "firehose:TagDeliveryStream",
+          "s3:GetBucketPolicy",
+          "s3:PutBucketPolicy",
+          "tag:TagResources",
+          "tag:UntagResources",
+          "acm:ListCertificates"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid      = "VPCLatticeServiceLinkedRole"
+        Effect   = "Allow"
+        Action   = "iam:CreateServiceLinkedRole"
+        Resource = "arn:aws:iam::*:role/aws-service-role/vpc-lattice.amazonaws.com/AWSServiceRoleForVpcLattice"
+        Condition = {
+          StringEquals = {
+            "iam:AWSServiceName" = "vpc-lattice.amazonaws.com"
+          }
+        }
+      },
+      {
+        Sid      = "LogDeliveryServiceLinkedRole"
+        Effect   = "Allow"
+        Action   = "iam:CreateServiceLinkedRole"
+        Resource = "arn:aws:iam::*:role/aws-service-role/delivery.logs.amazonaws.com/AWSServiceRoleForLogDelivery"
+        Condition = {
+          StringEquals = {
+            "iam:AWSServiceName" = "delivery.logs.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_eks_pod_identity_association" "gateway_api_controller" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "aws-application-networking-system"
+  service_account = "gateway-api-controller"
+  role_arn        = aws_iam_role.gateway_api_controller.arn
+}
+
+###########################
 ##### S3Files Role
 ###########################
 

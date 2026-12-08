@@ -34,8 +34,7 @@ resource "aws_eks_cluster" "this" {
   # Auto Mode: compute
   compute_config {
     enabled       = true
-    node_pools    = var.node_pools
-    node_role_arn = aws_iam_role.eks_node.arn
+    node_pools    = []
   }
 
   # Auto Mode: networking (ELB)

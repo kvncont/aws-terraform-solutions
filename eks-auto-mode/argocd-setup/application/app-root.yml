@@ -1,0 +1,32 @@
+applicationsets:
+  root:
+    generators:
+      - matrix:
+          generators:
+            - clusters:
+                # Excluye el clúster implícito "in-cluster" para no duplicar la Application
+                selector:
+                  matchLabels:
+                    argocd.argoproj.io/secret-type: cluster
+            - git:
+                repoURL: https://github.com/kvncont/k8s
+                revision: refactor/structure # TODO: Change this to main when ready
+                directories:
+                  - path: dev/bootstrap/argocd
+    template:
+      metadata:
+        name: "{{name}}-bootstrap"
+      spec:
+        project: default
+        source:
+          repoURL: https://github.com/kvncont/k8s
+          targetRevision: refactor/structure # TODO: Change this to main when ready
+          path: "{{path}}"
+        destination:
+          server: "{{server}}"
+        syncPolicy:
+          automated:
+            prune: true
+            selfHeal: true
+          syncOptions:
+            - CreateNamespace=true

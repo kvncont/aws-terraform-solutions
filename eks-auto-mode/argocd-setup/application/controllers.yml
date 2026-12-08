@@ -1,0 +1,29 @@
+applications:
+  gateway-api-controller:
+    project: controllers
+    namespace: argocd
+    source:
+      repoURL: oci://public.ecr.aws/aws-application-networking-k8s/aws-gateway-controller-chart
+      path: .
+      targetRevision: v2.1.3
+      helm:
+        values: |
+          awsAccountId: ${aws_account_id}
+          awsRegion: ${aws_region}
+          clusterName: ${cluster_name}
+          clusterVpcId: ${cluster_vpc_id}
+          installExternalDNSCRD: true
+          log:
+            level: info
+          serviceAccount:
+            create: true
+            name: gateway-api-controller
+    destination:
+      server: ${cluster_server}
+      namespace: aws-application-networking-system
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+      syncOptions:
+        - CreateNamespace=true
