@@ -37,8 +37,8 @@ resource "aws_eks_cluster" "this" {
 
   # Auto Mode: compute
   compute_config {
-    enabled       = true
-    node_pools    = []
+    enabled    = true
+    node_pools = []
   }
 
   # Auto Mode: networking (ELB)

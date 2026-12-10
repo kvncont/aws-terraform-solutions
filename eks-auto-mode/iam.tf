@@ -186,19 +186,19 @@ resource "aws_iam_role_policy_attachment" "eks_node_ecr_pull" {
 }
 
 resource "aws_eks_access_entry" "eks_node" {
-  cluster_name = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.this.name
   principal_arn = aws_iam_role.eks_node.arn
-  type = "EC2"
+  type          = "EC2"
 }
 
 resource "aws_eks_access_policy_association" "eks_node" {
-  cluster_name = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.this.name
   principal_arn = aws_eks_access_entry.eks_node.principal_arn
   policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSAutoNodePolicy"
 
   access_scope {
     type = "cluster"
-  } 
+  }
 }
 
 ###########################
