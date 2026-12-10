@@ -31,6 +31,10 @@ resource "aws_eks_cluster" "this" {
 
   bootstrap_self_managed_addons = false
 
+  zonal_shift_config {
+    enabled = true
+  }
+
   # Auto Mode: compute
   compute_config {
     enabled       = true
